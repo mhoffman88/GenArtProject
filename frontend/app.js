@@ -99,7 +99,8 @@ async function handleGenerate() {
         }
         
         const result = await response.json();
-        showStatus('Generation complete!', 'success');
+        const modeLabel = result.mode === 'real' ? 'Real GPU' : 'Stub';
+        showStatus(`Generation complete! [${modeLabel}] ${result.elapsed_seconds}s`, 'success');
         
         // Add to gallery
         addToGallery(result.image_path, result.seed, prompt);

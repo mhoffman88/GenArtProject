@@ -17,10 +17,15 @@
 | 2026-12-11 | Pushed to GitHub main branch |
 
 ## 🔜 Next Steps
-1. **Test full generation flow** — frontend → backend → SDXL-Turbo GPU inference → image display
-2. **Commit and push** seed tracking + ML environment changes to GitHub
+1. **Test full end-to-end flow** — frontend preset selection → backend → real GPU generation → display
+2. **Commit and push** seed tracking + ML environment + mode field to GitHub
 3. **Image-to-image generation** — Phase 2 feature
 4. **CLIP-based art search** — find similar pieces by description
+
+## ✅ Real Inference Confirmed
+- 2026-12-11: `mode: "real"` in `/api/generate` response — SDXL-Turbo on RTX 3090 verified via API
+- 2026-12-11: 512×512 in 1.8s, 1024×1024 in 6.6s; PNGs saved to `generated_art/`
+- Frontend status bar now shows `[Real GPU]` + elapsed time
 
 ## 📋 Phase Roadmap
 - [x] Phase 1: Foundation (Tauri, FastAPI, UI scaffold, Git)

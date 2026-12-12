@@ -49,6 +49,7 @@ class GenerateResponse(BaseModel):
     prompt: str
     seed: int
     elapsed_seconds: float
+    mode: str  # "real" (diffusers/GPU) or "stub"
 
 
 class HealthResponse(BaseModel):
@@ -118,6 +119,8 @@ def generate(req: GenerateRequest):
     pipeline = get_pipeline()
     t0 = time.time()
 
+    mode = "real" if getattr(pipeline, "_pipe", None) is not None else "stub"
+
     try:
         image, seed_used = pipeline.generate(
             prompt=prompt,
@@ -144,6 +147,7 @@ def generate(req: GenerateRequest):
         prompt=req.prompt,
         seed=seed_used,
         elapsed_seconds=round(elapsed, 2),
+        mode=mode,
     )
 
 
