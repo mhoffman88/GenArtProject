@@ -34,6 +34,9 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Load settings from localStorage
     loadSettings();
+    
+    // Load presets from backend
+    loadPresets();
 });
 
 // Load saved settings
@@ -59,6 +62,27 @@ function saveSettings() {
     localStorage.setItem('genart-settings', JSON.stringify(settings));
 }
 
+// Load available style presets from backend
+async function loadPresets() {
+    try {
+        const response = await fetch(`${API_BASE}/api/presets`);
+        if (!response.ok) return;
+        
+        const presets = await response.json();
+        const select = document.getElementById('preset-select');
+        
+        presets.forEach(preset => {
+            const option = document.createElement('option');
+            option.value = preset.id;
+            option.textContent = preset.name;
+            option.title = preset.description;
+            select.appendChild(option);
+        });
+    } catch (error) {
+        console.error('Failed to load presets:', error);
+    }
+}
+
 // Handle generate button click
 async function handleGenerate() {
     if (isGenerating) return;
@@ -79,6 +103,9 @@ async function handleGenerate() {
             ? -1 
             : parseInt(seedInput.value);
             
+        const presetSelect = document.getElementById('preset-select');
+        const presetId = presetSelect.value || null;
+            
         const response = await fetch(`${API_BASE}/api/generate`, {
             method: 'POST',
             headers: {
@@ -87,6 +114,7 @@ async function handleGenerate() {
             body: JSON.stringify({
                 prompt,
                 negative_prompt: negativePromptInput.value,
+                preset_id: presetId,
                 steps: parseInt(stepsInput.value),
                 seed: seed,
                 width: parseInt(widthInput.value),
