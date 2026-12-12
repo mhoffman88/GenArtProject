@@ -1,0 +1,175 @@
+// AI-Powered Generative Art Generator - Frontend Logic
+
+const API_BASE = 'http://127.0.0.1:8321';
+
+// State
+let currentSeed = -1;
+let isGenerating = false;
+
+// DOM elements
+const promptInput = document.getElementById('prompt');
+const negativePromptInput = document.getElementById('negative-prompt');
+const stepsInput = document.getElementById('steps');
+const seedInput = document.getElementById('seed');
+const widthInput = document.getElementById('width');
+const heightInput = document.getElementById('height');
+const generateBtn = document.getElementById('generate-btn');
+const statusDiv = document.getElementById('status');
+const imageGallery = document.getElementById('image-gallery');
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    generateBtn.addEventListener('click', handleGenerate);
+    loadGallery();
+    
+    // Load settings from localStorage
+    loadSettings();
+});
+
+// Load saved settings
+function loadSettings() {
+    const saved = localStorage.getItem('genart-settings');
+    if (saved) {
+        const settings = JSON.parse(saved);
+        stepsInput.value = settings.steps || 4;
+        widthInput.value = settings.width || 512;
+        heightInput.value = settings.height || 512;
+        negativePromptInput.value = settings.negativePrompt || '';
+    }
+}
+
+// Save settings
+function saveSettings() {
+    const settings = {
+        steps: parseInt(stepsInput.value),
+        width: parseInt(widthInput.value),
+        height: parseInt(heightInput.value),
+        negativePrompt: negativePromptInput.value
+    };
+    localStorage.setItem('genart-settings', JSON.stringify(settings));
+}
+
+// Handle generate button click
+async function handleGenerate() {
+    if (isGenerating) return;
+    
+    const prompt = promptInput.value.trim();
+    if (!prompt) {
+        showStatus('Please enter a prompt', 'error');
+        return;
+    }
+    
+    isGenerating = true;
+    generateBtn.disabled = true;
+    generateBtn.textContent = 'Generating...';
+    showStatus('Starting generation...', 'info');
+    
+    try {
+        const seed = seedInput.value === '' || seedInput.value === '-1' 
+            ? -1 
+            : parseInt(seedInput.value);
+            
+        const response = await fetch(`${API_BASE}/api/generate`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                prompt,
+                negative_prompt: negativePromptInput.value,
+                steps: parseInt(stepsInput.value),
+                seed: seed,
+                width: parseInt(widthInput.value),
+                height: parseInt(heightInput.value)
+            })
+        });
+        
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
+        const result = await response.json();
+        showStatus('Generation complete!', 'success');
+        
+        // Add to gallery
+        addToGallery(result.image_path, result.seed, prompt);
+        
+        // Update seed for next generation
+        currentSeed = result.seed;
+        
+    } catch (error) {
+        console.error('Generation failed:', error);
+        showStatus(`Error: ${error.message}`, 'error');
+    } finally {
+        isGenerating = false;
+        generateBtn.disabled = false;
+        generateBtn.textContent = 'Generate';
+    }
+}
+
+// Show status message
+function showStatus(message, type = 'info') {
+    statusDiv.textContent = message;
+    statusDiv.className = `status ${type}`;
+    statusDiv.style.display = 'block';
+    
+    if (type === 'success') {
+        setTimeout(() => {
+            statusDiv.style.display = 'none';
+        }, 3000);
+    }
+}
+
+// Add image to gallery
+function addToGallery(imagePath, seed, prompt) {
+    const item = document.createElement('div');
+    item.className = 'gallery-item';
+    item.innerHTML = `
+        <img src="${imagePath}" alt="Generated art" onclick="viewImage('${imagePath}')">
+        <div class="item-info">
+            <span class="item-seed">Seed: ${seed}</span>
+            <span class="item-prompt">${truncate(prompt, 50)}</span>
+        </div>
+    `;
+    imageGallery.insertBefore(item, imageGallery.firstChild);
+}
+
+// Load gallery from backend
+async function loadGallery() {
+    try {
+        const response = await fetch(`${API_BASE}/api/images`);
+        const images = await response.json();
+        
+        images.forEach(img => {
+            addToGallery(img.path, img.seed || 'N/A', img.prompt || '');
+        });
+    } catch (error) {
+        console.error('Failed to load gallery:', error);
+    }
+}
+
+// View full-size image
+function viewImage(path) {
+    const win = window.open(path, '_blank');
+    if (!win) {
+        alert('Popup blocked. Please allow popups for this site.');
+    }
+}
+
+// Truncate text
+function truncate(text, length) {
+    if (text.length <= length) return text;
+    return text.substring(0, length) + '...';
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+    // Ctrl+Enter to generate
+    if (e.ctrlKey && e.key === 'Enter') {
+        handleGenerate();
+    }
+    // Ctrl+R to randomize seed
+    if (e.ctrlKey && e.key === 'r' && !e.shiftKey) {
+        seedInput.value = Math.floor(Math.random() * 1000000000);
+    }
+});

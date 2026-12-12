@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+ENV/
+
+# Node / frontend build artifacts
+node_modules/
+dist/
+build/
+*.log
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/schemas/
+*.pdb
+*.obj
+*.lib
+*.exp
+*.dll
+
+# Model weights and generated artifacts
+models/*.ckpt
+models/*.pth
+models/*.safetensors
+models/*.bin
+generated_art/*
+!generated_art/.gitkeep
+
+# OS / editor files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
