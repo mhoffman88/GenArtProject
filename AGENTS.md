@@ -53,10 +53,11 @@ GenArtProject/
 - [x] Initialize Tauri project (Tauri v2.13.0, builds successfully)
 - [x] Integrate SD via A1111 API mode or diffusers (SDXL-Turbo working, real GPU mode)
 
-### Phase 2: Style & Variation 🔲
+### Phase 2: Style & Variation ✅ Partial
+- [x] Style presets (5 presets: cyberpunk_neon, synthwave, neon_noir, holographic, electric_dream)
+- [x] Seed tracking for reproducibility
+- [x] Automatic quality refinement loop (composition, color harmony, sharpness, detail consistency)
 - [ ] Image-to-image generation
-- [ ] Style presets (cyberpunk, watercolor, pixel art, etc.)
-- [ ] Seed tracking for reproducibility
 - [ ] CLIP-based art search (find similar pieces)
 
 ### Phase 3: Advanced Techniques 🔲
@@ -91,7 +92,7 @@ GenArtProject/
 ## Session Log
 | Date | Actions |
 |------|---------|
-| 2026-12-12 | Fixed `apply_preset` return type from tuple to dict to match main.py expectations. Preset API test passed (cyberpunk_neon, real GPU mode, 3.82s @ 512x512). All 5 presets serving correctly via /api/presets endpoint. |
+| 2026-12-12 | Implemented iterative quality refinement loop (Phase 2). Created quality_evaluator.py with 4 metrics (composition, color_harmony, sharpness, detail_consistency). Added /api/generate_with_refinement endpoint with 30s time budget; evaluates image and appends artistic keywords for weak metrics. Frontend displays quality score bars with pass/fail thresholds. Tested: returns quality_scores in 8.63s @ 512x512. Commit 721abba pushed to main. |
 
 ## Session Log
 | Date | Actions |
