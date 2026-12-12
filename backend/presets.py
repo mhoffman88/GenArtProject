@@ -132,22 +132,22 @@ def get_preset(preset_id: str) -> StylePreset | None:
 
 
 def apply_preset(
+    preset_id: str | None,
     prompt: str,
     negative_prompt: str,
-    preset_id: str | None,
     steps: int,
     cfg_scale: float,
-) -> tuple[str, str, int, float]:
+) -> dict:
     """
     Apply a style preset to the user's inputs.
-    Returns (final_prompt, final_negative, final_steps, final_cfg).
+    Returns dict with keys: prompt, negative_prompt, steps, cfg_scale.
     """
     if not preset_id:
-        return prompt, negative_prompt, steps, cfg_scale
+        return {"prompt": prompt, "negative_prompt": negative_prompt, "steps": steps, "cfg_scale": cfg_scale}
 
     preset = get_preset(preset_id)
     if preset is None:
-        return prompt, negative_prompt, steps, cfg_scale
+        return {"prompt": prompt, "negative_prompt": negative_prompt, "steps": steps, "cfg_scale": cfg_scale}
 
     final_prompt = f"{prompt}, {preset.prompt_suffix}" if prompt else preset.prompt_suffix
     final_neg = f"{negative_prompt}, {preset.negative_suffix}" if negative_prompt else preset.negative_suffix
@@ -155,4 +155,4 @@ def apply_preset(
     final_steps = preset.steps_override if preset.steps_override is not None else steps
     final_cfg = preset.cfg_override if preset.cfg_override is not None else cfg_scale
 
-    return final_prompt, final_neg, final_steps, final_cfg
+    return {"prompt": final_prompt, "negative_prompt": final_neg, "steps": final_steps, "cfg_scale": final_cfg}
