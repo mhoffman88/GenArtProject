@@ -16,16 +16,18 @@
 | 2026-12-11 | Committed: `Phase 2: Style presets (cyberpunk/neon), preset selection API` |
 | 2026-12-11 | Pushed to GitHub main branch |
 
-## 🔜 Next Steps
-1. **Test full end-to-end flow** — frontend preset selection → backend → real GPU generation → display
-2. **Commit and push** seed tracking + ML environment + mode field to GitHub
-3. **Image-to-image generation** — Phase 2 feature
-4. **CLIP-based art search** — find similar pieces by description
+## 🔜 Next Steps (v0.3.0 — Phase 2 continuation)
+1. **Image-to-image generation** — upload/reference image → img2img pipeline
+2. **CLIP-based art search** — find similar pieces by text description
+3. **Tauri shell integration** — package frontend + backend into single MSI/NSIS
 
-## ✅ Real Inference Confirmed
-- 2026-12-11: `mode: "real"` in `/api/generate` response — SDXL-Turbo on RTX 3090 verified via API
-- 2026-12-11: 512×512 in 1.8s, 1024×1024 in 6.6s; PNGs saved to `generated_art/`
-- Frontend status bar now shows `[Real GPU]` + elapsed time
+## ✅ v0.2.0 Released (2026-12-11)
+- Commit `6015e55`: seed tracking, presets UI, mode field, real GPU inference
+- GitHub Release: https://github.com/mhoffman88/GenArtProject/releases/tag/v0.2.0
+- Real SDXL-Turbo on RTX 3090 confirmed: 512² in 1.8s, 1024² in 6.6s
+- Frontend shows `[Real GPU]` + elapsed time; API returns `mode` field
+- ML env: `C:\venv` (torch 2.5.1+cu121, transformers 4.46.3, diffusers 0.31.0)
+- Backend launch: `C:\venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8321`
 
 ## 📋 Phase Roadmap
 - [x] Phase 1: Foundation (Tauri, FastAPI, UI scaffold, Git)
@@ -38,6 +40,8 @@
 | 2026-12-11 | Seed tracking UI: random/copy/reuse buttons, history list, seed display |
 | 2026-12-11 | Style presets frontend: dropdown, color swatches, Ctrl+Enter shortcut |
 | 2026-12-11 | `backend/pipelines/sdxl.py` bugfix: `guidancescale` → `guidance_scale` |
+| 2026-12-12 | **Preset dropdown UI fixed**: added `<select id="preset-select">` to index.html, wired loadPresets() to fetch /api/presets, sends preset_id in generation request |
+| 2026-12-12 | Committed and pushed to GitHub: `5c7d4ac` (preset dropdown fix) |
 
 ## 🔧 Environment Notes
 - `gh` CLI: full path `C:\Program Files\GitHub CLI\gh.exe`

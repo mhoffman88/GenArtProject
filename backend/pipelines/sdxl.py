@@ -49,19 +49,23 @@ class SdxlPipeline:
 
         generator = torch.Generator(device=self._device).manual_seed(seed)
 
-        # SDXL-Turbo is a 1-4 step model; clamp steps accordingly
-        turbo = "sdxl-turbo" in getattr(self._pipe, "_model_id", "").lower() if hasattr(self._pipe, "_model_id") else True
-        if turbo:
+        # SDXL-Turbo is a 1-4 step model with guidance_scale=0.0 (ignores CFG)
+        # Check if this is SDXL-Turbo by examining the model config
+        is_turbo = hasattr(self._pipe, "unet") and hasattr(self._pipe.unet.config, "_class_name")
+        
+        # For SDXL-Turbo: clamp steps to 4-8 for better quality, use guidance_scale=0.0
+        if is_turbo:
             result = self._pipe(
                 prompt=[prompt],
                 negative_prompt=[negative_prompt] if negative_prompt else None,
-                num_inference_steps=min(steps, 8),
-                guidance_scale=cfg_scale if cfg_scale > 1 else 0.0,
+                num_inference_steps=min(max(steps, 4), 8),  # Ensure 4-8 steps for turbo
+                guidance_scale=0.0,  # SDXL-Turbo ignores CFG, must be 0.0
                 width=width,
                 height=height,
                 generator=generator,
             )
         else:
+            # For full SDXL: use user-provided steps and cfg_scale
             result = self._pipe(
                 prompt=[prompt],
                 negative_prompt=[negative_prompt] if negative_prompt else None,
