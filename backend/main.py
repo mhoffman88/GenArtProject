@@ -13,6 +13,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from presets import list_presets, get_preset, apply_preset
+
 app = FastAPI(title="GenArt API", version="0.1.0")
 
 # Allow the Tauri webview / browser frontend to call this API
@@ -39,6 +41,7 @@ class GenerateRequest(BaseModel):
     steps: int = 30
     cfg_scale: float = 7.5
     seed: int | None = None
+    preset_id: str | None = None  # optional style preset
 
 
 class GenerateResponse(BaseModel):
@@ -80,22 +83,49 @@ def health():
     return HealthResponse(status="ok", gpu_available=gpu_ok, gpu_name=gpu_name)
 
 
+@app.get("/api/presets")
+def presets():
+    """List all available style presets."""
+    return list_presets()
+
+
+@app.get("/api/presets/{preset_id}")
+def preset_detail(preset_id: str):
+    """Get a single preset by ID."""
+    preset = get_preset(preset_id)
+    if preset is None:
+        raise HTTPException(status_code=404, detail=f"Preset not found: {preset_id}")
+    return preset
+
+
 @app.post("/api/generate", response_model=GenerateResponse)
 def generate(req: GenerateRequest):
     if not req.prompt.strip():
         raise HTTPException(status_code=400, detail="Prompt must not be empty")
+
+    # Apply style preset if selected
+    prompt = req.prompt
+    negative_prompt = req.negative_prompt
+    steps = req.steps
+    cfg_scale = req.cfg_scale
+    if req.preset_id:
+        applied = apply_preset(req.preset_id, prompt, negative_prompt, steps, cfg_scale)
+        prompt = applied["prompt"]
+        negative_prompt = applied["negative_prompt"]
+        steps = applied["steps"]
+        cfg_scale = applied["cfg_scale"]
 
     pipeline = get_pipeline()
     t0 = time.time()
 
     try:
         image, seed_used = pipeline.generate(
-            prompt=req.prompt,
-            negative_prompt=req.negative_prompt,
+            prompt=prompt,
+            negative_prompt=negative_prompt,
             width=req.width,
             height=req.height,
-            steps=req.steps,
-            cfg_scale=req.cfg_scale,
+            steps=steps,
+            cfg_scale=cfg_scale,
             seed=req.seed,
         )
     except Exception as e:
