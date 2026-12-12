@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from presets import list_presets, get_preset, apply_preset
+from quality_evaluator import get_evaluator
 
 app = FastAPI(title="GenArt API", version="0.1.0")
 
@@ -50,6 +51,7 @@ class GenerateResponse(BaseModel):
     seed: int
     elapsed_seconds: float
     mode: str  # "real" (diffusers/GPU) or "stub"
+    quality_scores: dict | None = None  # Quality evaluation scores
 
 
 class HealthResponse(BaseModel):
@@ -172,6 +174,124 @@ def get_image(filename: str):
     if not os.path.isfile(filepath):
         raise HTTPException(status_code=404, detail="Image not found")
     return FileResponse(filepath, media_type="image/png")
+
+
+@app.post("/api/generate_with_refinement", response_model=GenerateResponse)
+def generate_with_refinement(req: GenerateRequest):
+    """
+    Generate an image and automatically refine it until quality thresholds are met
+    or time budget (30 seconds) is exhausted.
+    """
+    if not req.prompt.strip():
+        raise HTTPException(status_code=400, detail="Prompt must not be empty")
+
+    # Apply style preset if selected
+    prompt = req.prompt
+    negative_prompt = req.negative_prompt
+    steps = req.steps
+    cfg_scale = req.cfg_scale
+    if req.preset_id:
+        applied = apply_preset(req.preset_id, prompt, negative_prompt, steps, cfg_scale)
+        prompt = applied["prompt"]
+        negative_prompt = applied["negative_prompt"]
+        steps = applied["steps"]
+        cfg_scale = applied["cfg_scale"]
+
+    pipeline = get_pipeline()
+    t0 = time.time()
+    TIME_BUDGET = 30.0  # 30 seconds max for refinement
+
+    mode = "real" if getattr(pipeline, "_pipe", None) is not None else "stub"
+    evaluator = get_evaluator()
+
+    # Generate initial image
+    try:
+        image, seed_used = pipeline.generate(
+            prompt=prompt,
+            negative_prompt=negative_prompt,
+            width=req.width,
+            height=req.height,
+            steps=steps,
+            cfg_scale=cfg_scale,
+            seed=req.seed,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Generation failed: {e}")
+
+    # Save to generated_art/
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"{timestamp}_{seed_used}.png"
+    filepath = os.path.join(OUTPUT_DIR, filename)
+    image.save(filepath, format="PNG")
+
+    # Evaluate quality
+    scores = evaluator.evaluate(filepath)
+
+    # Refinement loop (if time allows)
+    refinement_attempts = 0
+    best_filepath = filepath
+    best_scores = scores
+
+    while (time.time() - t0) < TIME_BUDGET and not evaluator.meets_thresholds(best_scores):
+        refinement_attempts += 1
+        weak_metrics = evaluator.get_weak_metrics(best_scores)
+
+        # Refinement strategy: adjust prompt based on weak metrics
+        refined_prompt = prompt
+        if "composition" in weak_metrics:
+            refined_prompt += ", balanced composition, rule of thirds"
+        if "color_harmony" in weak_metrics:
+            refined_prompt += ", harmonious color palette, complementary colors"
+        if "sharpness" in weak_metrics:
+            refined_prompt += ", sharp focus, high detail"
+        if "detail_consistency" in weak_metrics:
+            refined_prompt += ", consistent detail throughout"
+
+        # Try to generate with refined prompt
+        try:
+            refined_image, new_seed = pipeline.generate(
+                prompt=refined_prompt,
+                negative_prompt=negative_prompt,
+                width=req.width,
+                height=req.height,
+                steps=steps,
+                cfg_scale=cfg_scale,
+                seed=None,  # Random seed for variation
+            )
+
+            # Save refined version
+            refined_filename = f"{timestamp}_{new_seed}_refined{refinement_attempts}.png"
+            refined_filepath = os.path.join(OUTPUT_DIR, refined_filename)
+            refined_image.save(refined_filepath, format="PNG")
+
+            # Evaluate refined image
+            refined_scores = evaluator.evaluate(refined_filepath)
+
+            # Keep the best version
+            if refined_scores["overall"] > best_scores["overall"]:
+                best_filepath = refined_filepath
+                best_scores = refined_scores
+                image = refined_image
+                seed_used = new_seed
+
+        except Exception as e:
+            print(f"Refinement attempt {refinement_attempts} failed: {e}")
+            # Continue with best version so far
+
+        # Check time budget
+        if (time.time() - t0) >= TIME_BUDGET:
+            break
+
+    elapsed = time.time() - t0
+
+    return GenerateResponse(
+        image_path=best_filepath,
+        prompt=req.prompt,
+        seed=seed_used,
+        elapsed_seconds=round(elapsed, 2),
+        mode=mode,
+        quality_scores=best_scores,
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -23,6 +23,7 @@ const randomSeedBtn = document.getElementById('random-seed-btn');
 const copySeedBtn = document.getElementById('copy-seed-btn');
 const reuseLastBtn = document.getElementById('reuse-last-btn');
 const seedHistoryList = document.getElementById('seed-history-list');
+const qualityScoresDiv = document.getElementById('quality-scores');
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
@@ -96,7 +97,7 @@ async function handleGenerate() {
     isGenerating = true;
     generateBtn.disabled = true;
     generateBtn.textContent = 'Generating...';
-    showStatus('Starting generation...', 'info');
+    showStatus('Starting generation with automatic refinement...', 'info');
     
     try {
         const seed = seedInput.value === '' || seedInput.value === '-1' 
@@ -106,7 +107,7 @@ async function handleGenerate() {
         const presetSelect = document.getElementById('preset-select');
         const presetId = presetSelect.value || null;
             
-        const response = await fetch(`${API_BASE}/api/generate`, {
+        const response = await fetch(`${API_BASE}/api/generate_with_refinement`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -130,6 +131,11 @@ async function handleGenerate() {
         const modeLabel = result.mode === 'real' ? 'Real GPU' : 'Stub';
         showStatus(`Generation complete! [${modeLabel}] ${result.elapsed_seconds}s`, 'success');
         
+        // Display quality scores if available
+        if (result.quality_scores) {
+            displayQualityScores(result.quality_scores);
+        }
+        
         // Add to gallery
         addToGallery(result.image_path, result.seed, prompt);
         
@@ -144,6 +150,36 @@ async function handleGenerate() {
         generateBtn.disabled = false;
         generateBtn.textContent = 'Generate';
     }
+}
+
+// Display quality scores
+function displayQualityScores(scores) {
+    qualityScoresDiv.innerHTML = '';
+    
+    const metrics = [
+        { name: 'Composition', value: scores.composition, threshold: 0.6 },
+        { name: 'Color Harmony', value: scores.color_harmony, threshold: 0.6 },
+        { name: 'Sharpness', value: scores.sharpness, threshold: 0.7 },
+        { name: 'Detail Consistency', value: scores.detail_consistency, threshold: 0.5 }
+    ];
+    
+    metrics.forEach(metric => {
+        const div = document.createElement('div');
+        div.className = 'metric';
+        
+        const passed = metric.value >= metric.threshold;
+        const barClass = passed ? 'pass' : 'fail';
+        
+        div.innerHTML = `
+            <span class="metric-name">${metric.name}</span>
+            <div class="metric-bar ${barClass}">
+                <div class="metric-fill" style="width: ${metric.value * 100}%"></div>
+            </div>
+            <span class="metric-value">${metric.value.toFixed(2)}</span>
+        `;
+        
+        qualityScoresDiv.appendChild(div);
+    });
 }
 
 // Show status message
