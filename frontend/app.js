@@ -17,7 +17,7 @@ const widthInput = document.getElementById('width');
 const heightInput = document.getElementById('height');
 const generateBtn = document.getElementById('generate-btn');
 const statusDiv = document.getElementById('status');
-const imageGallery = document.getElementById('image-gallery');
+const imageGallery = document.getElementById('gallery');
 const currentSeedDisplay = document.getElementById('current-seed');
 const randomSeedBtn = document.getElementById('random-seed-btn');
 const copySeedBtn = document.getElementById('copy-seed-btn');
@@ -199,8 +199,12 @@ function showStatus(message, type = 'info') {
 function addToGallery(imagePath, seed, prompt) {
     const item = document.createElement('div');
     item.className = 'gallery-item';
+    
+    // Convert Windows path to proper file URL for Tauri webview
+    const fileUrl = 'file:///' + imagePath.replace(/\\/g, '/');
+    
     item.innerHTML = `
-        <img src="${imagePath}" alt="Generated art" onclick="viewImage('${imagePath}')">
+        <img src="${fileUrl}" alt="Generated art" onclick="viewImage('${imagePath}')">
         <div class="item-info">
             <span class="item-seed">Seed: ${seed}</span>
             <span class="item-prompt">${truncate(prompt, 50)}</span>
