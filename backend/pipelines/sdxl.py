@@ -56,7 +56,7 @@ class SdxlPipeline:
                 prompt=[prompt],
                 negative_prompt=[negative_prompt] if negative_prompt else None,
                 num_inference_steps=min(steps, 8),
-                guidancescale=cfg_scale if cfg_scale > 1 else 0.0,
+                guidance_scale=cfg_scale if cfg_scale > 1 else 0.0,
                 width=width,
                 height=height,
                 generator=generator,

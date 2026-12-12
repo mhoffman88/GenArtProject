@@ -4,7 +4,9 @@ const API_BASE = 'http://127.0.0.1:8321';
 
 // State
 let currentSeed = -1;
+let lastUsedSeed = -1;
 let isGenerating = false;
+let seedHistory = [];
 
 // DOM elements
 const promptInput = document.getElementById('prompt');
@@ -16,10 +18,18 @@ const heightInput = document.getElementById('height');
 const generateBtn = document.getElementById('generate-btn');
 const statusDiv = document.getElementById('status');
 const imageGallery = document.getElementById('image-gallery');
+const currentSeedDisplay = document.getElementById('current-seed');
+const randomSeedBtn = document.getElementById('random-seed-btn');
+const copySeedBtn = document.getElementById('copy-seed-btn');
+const reuseLastBtn = document.getElementById('reuse-last-btn');
+const seedHistoryList = document.getElementById('seed-history-list');
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
     generateBtn.addEventListener('click', handleGenerate);
+    randomSeedBtn.addEventListener('click', randomizeSeed);
+    copySeedBtn.addEventListener('click', copyCurrentSeed);
+    reuseLastBtn.addEventListener('click', reuseLastSeed);
     loadGallery();
     
     // Load settings from localStorage
@@ -170,6 +180,61 @@ document.addEventListener('keydown', (e) => {
     }
     // Ctrl+R to randomize seed
     if (e.ctrlKey && e.key === 'r' && !e.shiftKey) {
-        seedInput.value = Math.floor(Math.random() * 1000000000);
+        randomizeSeed();
     }
 });
+
+// Seed tracking functions
+function randomizeSeed() {
+    const randomSeed = Math.floor(Math.random() * 1000000000);
+    seedInput.value = randomSeed;
+    showStatus('Seed randomized: ' + randomSeed, 'info');
+    setTimeout(() => statusDiv.style.display = 'none', 2000);
+}
+
+function copyCurrentSeed() {
+    if (currentSeed >= 0) {
+        navigator.clipboard.writeText(currentSeed.toString()).then(() => {
+            showStatus('Seed copied to clipboard', 'success');
+            setTimeout(() => statusDiv.style.display = 'none', 2000);
+        }).catch(() => {
+            showStatus('Failed to copy seed', 'error');
+        });
+    } else {
+        showStatus('No seed to copy yet', 'error');
+    }
+}
+
+function reuseLastSeed() {
+    if (lastUsedSeed >= 0) {
+        seedInput.value = lastUsedSeed;
+        showStatus('Reusing last seed: ' + lastUsedSeed, 'info');
+        setTimeout(() => statusDiv.style.display = 'none', 2000);
+    } else {
+        showStatus('No previous seed to reuse', 'error');
+    }
+}
+
+function updateSeedHistory(seed) {
+    seedHistory.unshift(seed);
+    if (seedHistory.length > 10) {
+        seedHistory = seedHistory.slice(0, 10);
+    }
+    renderSeedHistory();
+}
+
+function renderSeedHistory() {
+    seedHistoryList.innerHTML = seedHistory.map(seed => 
+        `<span class="history-item" title="Click to reuse">${seed}</span>`
+    ).join('');
+    
+    // Add click handlers to history items
+    const items = seedHistoryList.querySelectorAll('.history-item');
+    items.forEach((item, idx) => {
+        item.addEventListener('click', () => {
+            seedInput.value = seedHistory[idx];
+            showStatus('Seed set from history', 'info');
+            setTimeout(() => statusDiv.style.display = 'none', 2000);
+        });
+    });
+}

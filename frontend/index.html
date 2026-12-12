@@ -52,6 +52,22 @@
           </div>
         </div>
 
+        <div class="seed-controls">
+          <div class="seed-display">
+            <span class="seed-label">Current seed:</span>
+            <span id="current-seed" class="seed-value">—</span>
+          </div>
+          <div class="seed-buttons">
+            <button id="random-seed-btn" class="seed-btn" title="Randomize seed (Ctrl+R)">🎲 Random</button>
+            <button id="copy-seed-btn" class="seed-btn" title="Copy seed to clipboard">📋 Copy</button>
+            <button id="reuse-last-btn" class="seed-btn" title="Reuse seed from last generation">↩️ Reuse last</button>
+          </div>
+          <div id="seed-history" class="seed-history">
+            <span class="history-label">Recent:</span>
+            <span id="seed-history-list" class="history-list"></span>
+          </div>
+        </div>
+
         <button id="generate-btn">Generate</button>
         <div id="status" class="status"></div>
       </section>

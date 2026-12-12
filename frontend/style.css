@@ -140,3 +140,72 @@ textarea { resize: vertical; }
   transition: border-color 0.15s;
 }
 .gallery img:hover, .gallery img.active { border-color: var(--accent); }
+
+/* Seed tracking */
+.seed-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.seed-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.seed-display input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 0.9rem;
+}
+
+.seed-display input:focus { outline: none; }
+
+.seed-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.seed-buttons button {
+  flex: 1;
+  background: var(--border);
+  color: var(--text);
+  border: none;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.seed-buttons button:hover { background: var(--accent); color: #fff; }
+
+.seed-history {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 80px;
+  overflow-y: auto;
+}
+
+.history-item {
+  background: var(--border);
+  color: var(--text-dim);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.history-item:hover { background: var(--accent); color: #fff; }
+.history-item.active { background: var(--accent); color: #fff; }
