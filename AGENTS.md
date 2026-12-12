@@ -91,5 +91,10 @@ GenArtProject/
 ## Session Log
 | Date | Actions |
 |------|---------|
+| 2026-12-12 | Fixed `apply_preset` return type from tuple to dict to match main.py expectations. Preset API test passed (cyberpunk_neon, real GPU mode, 3.82s @ 512x512). All 5 presets serving correctly via /api/presets endpoint. |
+
+## Session Log
+| Date | Actions |
+|------|---------|
 | 2026-12-11 | Initial project setup: directory structure, PROJECT_PLAN.md, AGENTS.md created. Architecture decided: Tauri + Python/FastAPI backend, local GPU, SD-based generation. |
 | 2026-12-12 | Tauri v2 build fixed by removing capabilities directory (JSON parse error resolved). SDXL-Turbo integration complete with real GPU mode on RTX 3090. Phase 1 foundation complete. |
