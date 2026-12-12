@@ -46,12 +46,12 @@ GenArtProject/
 
 ## Phase Roadmap
 
-### Phase 1: Foundation 🟡 In Progress
+### Phase 1: Foundation ✅ Complete
 - [x] Set up Python FastAPI backend with basic health endpoint
 - [x] Basic UI: prompt input, generate button, image display
 - [x] Save generated images to `generated_art/`
-- [ ] Initialize Tauri project (in progress: building tauri-cli)
-- [ ] Integrate SD via A1111 API mode or diffusers (stub mode active)
+- [x] Initialize Tauri project (Tauri v2.13.0, builds successfully)
+- [x] Integrate SD via A1111 API mode or diffusers (SDXL-Turbo working, real GPU mode)
 
 ### Phase 2: Style & Variation 🔲
 - [ ] Image-to-image generation
@@ -92,3 +92,4 @@ GenArtProject/
 | Date | Actions |
 |------|---------|
 | 2026-12-11 | Initial project setup: directory structure, PROJECT_PLAN.md, AGENTS.md created. Architecture decided: Tauri + Python/FastAPI backend, local GPU, SD-based generation. |
+| 2026-12-12 | Tauri v2 build fixed by removing capabilities directory (JSON parse error resolved). SDXL-Turbo integration complete with real GPU mode on RTX 3090. Phase 1 foundation complete. |
